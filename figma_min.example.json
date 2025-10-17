@@ -1,0 +1,65 @@
+{
+  "pages": [
+    {
+      "name": "Home",
+      "frames": [
+        {
+          "name": "Desktop",
+          "components": [
+            {
+              "id": "hero-split",
+              "variant": "image-left"
+            },
+            {
+              "id": "card-stat",
+              "variant": "default"
+            },
+            {
+              "id": "card-stat",
+              "variant": "with-icon"
+            },
+            {
+              "id": "form-contact",
+              "variant": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "About",
+      "frames": [
+        {
+          "name": "Desktop",
+          "components": [
+            {
+              "id": "hero-basic",
+              "variant": null
+            },
+            {
+              "id": "gallery-grid",
+              "variant": "3-columns"
+            },
+            {
+              "id": "faq-accordion",
+              "variant": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Global",
+      "components": [
+        {
+          "id": "navbar-basic",
+          "variant": null
+        },
+        {
+          "id": "footer-simple",
+          "variant": null
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ClickUp Project Automation | Figma to Tasks</title>
+  <meta name="description" content="Transform Figma designs into ClickUp project structures with AI-powered task planning">
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <style>
+    /* Custom gradient background */
+    body {
+      background: linear-gradient(135deg, #1a0b2e 0%, #0f172a 100%);
+      min-height: 100vh;
+    }
+    
+    /* Glass effect utility classes */
+    .glass-card {
+      background: rgba(15, 23, 42, 0.8);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(148, 163, 184, 0.1);
+    }
+    
+    /* Gradient text */
+    .gradient-text {
+      background: linear-gradient(135deg, #a78bfa 0%, #60a5fa 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    /* Custom animations */
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    .fade-in {
+      animation: fadeIn 0.3s ease-out;
+    }
+    
+    /* Spinner animation */
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    
+    .spinner {
+      animation: spin 1s linear infinite;
+    }
+    
+    /* File upload hover effect */
+    .file-upload-zone {
+      transition: all 0.3s ease;
+    }
+    
+    .file-upload-zone:hover {
+      border-color: #a78bfa;
+      background-color: rgba(167, 139, 250, 0.05);
+    }
+    
+    /* Custom scrollbar */
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 8px;
+    }
+    
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+      border-radius: 4px;
+    }
+    
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(167, 139, 250, 0.5);
+      border-radius: 4px;
+    }
+    
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: rgba(167, 139, 250, 0.7);
+    }
+  </style>
+</head>
+<body class="font-sans antialiased">
+  <div class="container max-w-5xl mx-auto px-6 py-12">
+    <!-- Header -->
+    <div class="text-center mb-16">
+      <h1 class="text-5xl font-bold tracking-tight mb-4 gradient-text">
+        ClickUp Project Automation
+      </h1>
+      <p class="text-xl text-slate-400 max-w-2xl mx-auto">
+        Transform Figma designs into structured ClickUp projects with AI-powered task planning
+      </p>
+    </div>
+
+    <!-- Main Form Card -->
+    <div class="glass-card rounded-2xl shadow-2xl shadow-violet-500/10 p-8 mb-8">
+      <form id="projectForm" class="space-y-6">
+        <!-- Project Details Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Client Name -->
+          <div>
+            <label for="client" class="block text-sm font-semibold uppercase tracking-wide text-slate-300 mb-2">
+              Cliente
+            </label>
+            <input
+              type="text"
+              id="client"
+              name="client"
+              required
+              placeholder="Nombre del cliente"
+              class="w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-3 text-white placeholder-slate-500 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 focus:outline-none transition-all"
+              data-testid="input-client"
+            />
+          </div>
+
+          <!-- Project Name -->
+          <div>
+            <label for="project" class="block text-sm font-semibold uppercase tracking-wide text-slate-300 mb-2">
+              Proyecto
+            </label>
+            <input
+              type="text"
+              id="project"
+              name="project"
+              required
+              placeholder="Nombre del proyecto"
+              class="w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-3 text-white placeholder-slate-500 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 focus:outline-none transition-all"
+              data-testid="input-project"
+            />
+          </div>
+
+          <!-- Slot Name -->
+          <div>
+            <label for="slot" class="block text-sm font-semibold uppercase tracking-wide text-slate-300 mb-2">
+              Slot
+            </label>
+            <input
+              type="text"
+              id="slot"
+              name="slot"
+              required
+              placeholder="Nombre del slot"
+              class="w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-3 text-white placeholder-slate-500 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 focus:outline-none transition-all"
+              data-testid="input-slot"
+            />
+          </div>
+
+          <!-- Figma File Key (Optional) -->
+          <div>
+            <label for="figmaFileKey" class="block text-sm font-semibold uppercase tracking-wide text-slate-300 mb-2">
+              Figma File Key <span class="text-slate-500 normal-case text-xs">(opcional)</span>
+            </label>
+            <input
+              type="text"
+              id="figmaFileKey"
+              name="figmaFileKey"
+              placeholder="Figma file key"
+              class="w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-3 text-white placeholder-slate-500 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 focus:outline-none transition-all"
+              data-testid="input-figma-key"
+            />
+          </div>
+        </div>
+
+        <!-- File Upload Section -->
+        <div>
+          <label class="block text-sm font-semibold uppercase tracking-wide text-slate-300 mb-2">
+            Subir Figma JSON <span class="text-slate-500 normal-case text-xs">(figma_min.json)</span>
+          </label>
+          <div class="file-upload-zone border-2 border-dashed border-slate-600 rounded-xl p-8 text-center">
+            <input
+              type="file"
+              id="figmaJson"
+              name="figmaJson"
+              accept=".json,application/json"
+              class="hidden"
+              data-testid="input-file"
+            />
+            <label for="figmaJson" class="cursor-pointer block">
+              <svg class="w-12 h-12 mx-auto mb-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+              </svg>
+              <p class="text-slate-400 mb-1">
+                <span class="text-violet-400 font-medium">Haz clic para subir</span> o arrastra el archivo
+              </p>
+              <p class="text-sm text-slate-500" id="fileName">JSON con estructura de componentes Figma</p>
+            </label>
+          </div>
+        </div>
+
+        <!-- Create Space Toggle -->
+        <div class="bg-slate-800/30 rounded-lg p-4 border border-slate-700/50">
+          <div class="flex items-center justify-between">
+            <div>
+              <label for="createSpace" class="text-sm font-semibold text-slate-300 cursor-pointer">
+                ¿Crear Space nuevo en ClickUp?
+              </label>
+              <p class="text-xs text-slate-500 mt-1">Si está desactivado, usará el Space/List configurado en .env</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="createSpace" name="createSpace" class="sr-only peer" data-testid="toggle-create-space">
+              <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-violet-500/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-violet-600"></div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Submit Button -->
+        <button
+          type="submit"
+          id="submitBtn"
+          class="w-full bg-gradient-to-r from-violet-600 to-blue-600 text-white px-8 py-4 rounded-xl font-semibold shadow-lg shadow-violet-500/30 hover:from-violet-700 hover:to-blue-700 hover:shadow-xl hover:shadow-violet-500/40 transition-all duration-300 active:scale-[0.98] flex items-center justify-center gap-3"
+          data-testid="button-submit"
+        >
+          <svg class="w-5 h-5" id="submitIcon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+          </svg>
+          <span id="submitText">Crear proyecto en ClickUp</span>
+        </button>
+      </form>
+    </div>
+
+    <!-- Results Card (Hidden by default) -->
+    <div id="resultsCard" class="glass-card rounded-2xl shadow-2xl shadow-violet-500/10 p-8 hidden fade-in">
+      <div class="flex items-center gap-3 mb-6">
+        <svg class="w-6 h-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+        </svg>
+        <h2 class="text-2xl font-bold text-white">Resultado</h2>
+      </div>
+      
+      <!-- Summary Stats -->
+      <div id="summaryStats" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <!-- Stats will be inserted here dynamically -->
+      </div>
+
+      <!-- JSON Output -->
+      <div class="bg-slate-950/90 border border-slate-700 rounded-xl p-6 max-h-96 overflow-y-auto custom-scrollbar">
+        <pre id="jsonOutput" class="text-green-400 font-mono text-sm whitespace-pre-wrap" data-testid="text-result"></pre>
+      </div>
+    </div>
+
+    <!-- Error Display -->
+    <div id="errorCard" class="glass-card rounded-2xl shadow-2xl shadow-red-500/10 p-6 hidden fade-in border-red-500/20">
+      <div class="flex items-start gap-3">
+        <svg class="w-6 h-6 text-red-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+        </svg>
+        <div>
+          <h3 class="text-lg font-semibold text-red-400 mb-2">Error</h3>
+          <p id="errorMessage" class="text-slate-300"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // File upload UI handler
+    const fileInput = document.getElementById('figmaJson');
+    const fileNameDisplay = document.getElementById('fileName');
+    
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        fileNameDisplay.textContent = e.target.files[0].name;
+        fileNameDisplay.classList.add('text-violet-400', 'font-medium');
+      } else {
+        fileNameDisplay.textContent = 'JSON con estructura de componentes Figma';
+        fileNameDisplay.classList.remove('text-violet-400', 'font-medium');
+      }
+    });
+
+    // Form submission handler
+    const form = document.getElementById('projectForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const submitText = document.getElementById('submitText');
+    const submitIcon = document.getElementById('submitIcon');
+    const resultsCard = document.getElementById('resultsCard');
+    const errorCard = document.getElementById('errorCard');
+    const jsonOutput = document.getElementById('jsonOutput');
+    const errorMessage = document.getElementById('errorMessage');
+    const summaryStats = document.getElementById('summaryStats');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      // Hide previous results/errors
+      resultsCard.classList.add('hidden');
+      errorCard.classList.add('hidden');
+      
+      // Show loading state
+      submitBtn.disabled = true;
+      submitText.textContent = 'Procesando...';
+      submitIcon.innerHTML = '<svg class="spinner w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>';
+      
+      try {
+        const formData = new FormData();
+        formData.append('client', document.getElementById('client').value);
+        formData.append('project', document.getElementById('project').value);
+        formData.append('slot', document.getElementById('slot').value);
+        
+        const figmaFileKey = document.getElementById('figmaFileKey').value;
+        if (figmaFileKey) {
+          formData.append('figmaFileKey', figmaFileKey);
+        }
+        
+        const figmaJsonFile = document.getElementById('figmaJson').files[0];
+        if (figmaJsonFile) {
+          formData.append('figmaJson', figmaJsonFile);
+        }
+        
+        formData.append('createSpace', document.getElementById('createSpace').checked);
+        
+        const response = await fetch('/ui-create', {
+          method: 'POST',
+          body: formData
+        });
+        
+        const result = await response.json();
+        
+        if (!response.ok) {
+          throw new Error(result.error || 'Error al procesar la solicitud');
+        }
+        
+        // Display results
+        displayResults(result);
+        
+      } catch (error) {
+        // Display error
+        errorMessage.textContent = error.message;
+        errorCard.classList.remove('hidden');
+      } finally {
+        // Reset button state
+        submitBtn.disabled = false;
+        submitText.textContent = 'Crear proyecto en ClickUp';
+        submitIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>';
+      }
+    });
+
+    function displayResults(result) {
+      // Display summary stats
+      summaryStats.innerHTML = `
+        <div class="bg-slate-800/50 rounded-lg p-4 border border-slate-700/50">
+          <div class="text-sm text-slate-400 mb-1">Tareas creadas</div>
+          <div class="text-2xl font-bold text-violet-400">${result.created_count || 0}</div>
+        </div>
+        <div class="bg-slate-800/50 rounded-lg p-4 border border-slate-700/50">
+          <div class="text-sm text-slate-400 mb-1">Cliente</div>
+          <div class="text-lg font-semibold text-white truncate">${result.summary?.client || '-'}</div>
+        </div>
+        <div class="bg-slate-800/50 rounded-lg p-4 border border-slate-700/50">
+          <div class="text-sm text-slate-400 mb-1">Proyecto</div>
+          <div class="text-lg font-semibold text-white truncate">${result.summary?.project || '-'}</div>
+        </div>
+      `;
+      
+      // Display full JSON
+      jsonOutput.textContent = JSON.stringify(result, null, 2);
+      
+      // Show results card
+      resultsCard.classList.remove('hidden');
+      
+      // Scroll to results
+      resultsCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  </script>
+</body>
+</html>
