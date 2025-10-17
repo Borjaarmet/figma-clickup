@@ -1,0 +1,111 @@
+Quiero una app Node.js + Express con una sola pantalla web (HTML + JS, sin build) para crear proyectos en ClickUp a partir de un diseño Figma, usando OpenAI para transformar el diseño en un plan de épicas y subtareas.
+
+Objetivo
+
+Formulario en la UI para: Cliente, Proyecto, Slot, Figma File Key (opcional), y subida de JSON (figma_min.json).
+
+Botón: “Crear proyecto en ClickUp”.
+
+Al pulsar:
+
+Tomar el figma_min.json subido o, si hay Figma File Key y FIGMA_TOKEN, pedir el file a la API de Figma.
+
+Llamar a OpenAI (Responses API) para generar un plan normalizado con:
+
+client, project, slot: { name }
+
+tasks[] (cada una con title, component_id, variant|null, estimate_h, assignee=“dev1”, status=“To Do”, parent_epic = página Figma)
+
+Crear en ClickUp:
+
+Una épica por página (tarea padre).
+
+Una subtarea por componente (hija), rellenando custom fields si están configurados: component_id (Text), variant (Text), estimate_h (Number), slot (Text).
+
+Devolver en la UI un JSON con summary, created_count y los IDs/URLs relevantes.
+
+Requisitos técnicos
+
+Backend: Node 18+, Express, ESM ("type":"module"), dotenv, node-fetch, cors, SDK oficial openai.
+
+Frontend: public/index.html con Tailwind por CDN (tema limpio y moderno: fondo degradado, “glass cards”, botones brand).
+
+Seguridad: todas las claves en .env (no exponer en el cliente). No usar claves en el HTML.
+
+Rutas:
+
+POST /ui-create → recibe { client, project, slot:{name}, figmaFileKey?, figmaMin?, createSpace?:boolean }.
+
+Si figmaFileKey y FIGMA_TOKEN están, pedir GET https://api.figma.com/v1/files/{key} y extraer componentes por heurística de nombres (si el nombre contiene “hero/card/navbar/footer/faq/form/gallery”, crear un item con {page, id, variant:null}).
+
+Si llega figmaMin, asumir estructura:
+
+{
+  "pages":[
+    {"name":"Home","frames":[{"name":"X","components":[{"id":"hero-split","variant":"image-left"},{"id":"card-stat","variant":"default"}]}]},
+    {"name":"Global","frames":[{"name":"Navbar","components":[{"id":"navbar-basic"}]},{"name":"Footer","components":[{"id":"footer-simple"}]}]}
+  ]
+}
+
+
+OpenAI:
+
+Usar Responses API con salida JSON estructurada (json_schema) para generar el plan.
+
+Heurística de estimaciones (editable en el prompt del backend):
+HERO=6, GRID_CARD=4, FAQ=3, NAVBAR=3, FOOTER=3, FORM=5, GALLERY=5 (mapear por nombre del component_id).
+
+Reglas: no inventar componentes; status="To Do", assignee="dev1", variant puede ser null.
+
+ClickUp:
+
+Si está configurado CLICKUP_SPACE_ID/CLICKUP_FOLDER_ID/CLICKUP_LIST_ID, usar eso.
+Si no, permitir crear Space/Folder/List (si hay CLICKUP_TEAM_ID), con nombres: Space=nombre del proyecto, List=nombre del slot.
+
+Crear épicas (tareas padre) por parent_epic y subtareas por cada task del plan.
+
+Rellenar custom fields si están sus IDs en .env: CF_COMPONENT_ID, CF_VARIANT, CF_ESTIMATE_H, CF_SLOT.
+
+Variables de entorno (crear .env.example y usar .env)
+OPENAI_API_KEY=
+CLICKUP_TOKEN=
+CLICKUP_TEAM_ID=         # opcional (para crear Space)
+CLICKUP_SPACE_ID=        # recomendado (usar uno existente)
+CLICKUP_FOLDER_ID=       # opcional
+CLICKUP_LIST_ID=         # recomendado (List del “Slot actual”)
+FIGMA_TOKEN=             # opcional (si no, usar subida de JSON)
+
+CF_COMPONENT_ID=         # opcional
+CF_VARIANT=              # opcional
+CF_ESTIMATE_H=           # opcional
+CF_SLOT=                 # opcional
+
+UX/UI (sin código, solo descripción)
+
+Landing: título + subtítulo.
+
+Card 1 (Formulario): grid 2 columnas para inputs, file input con estilo, selector “¿Crear Space nuevo?” sí/no, botón principal “Crear proyecto en ClickUp” con icono y spinner de “Procesando…”.
+
+Card 2 (Resultado): bloque <pre> oscuro para mostrar el JSON de respuesta.
+
+Tema: Tailwind CDN + colores de marca (violeta/azul), sombra suave, bordes rounded-2xl, “glass effect” (backdrop blur).
+
+Criterios de aceptación
+
+Arranca con npm start y sirve http://localhost:3000.
+
+Enviar el formulario con un figma_min.json genera épicas y subtareas en la List de ClickUp indicada.
+
+Si configuro FIGMA_TOKEN y doy un Figma File Key, también funciona (al menos detecta 1–3 componentes por nombre).
+
+Respuesta JSON incluye summary y created_count.
+
+Ninguna clave aparece en el HTML/JS del cliente.
+
+Genera todo el proyecto, crea los archivos necesarios y deja listo para:
+
+Renombrar .env.example → .env y completar valores reales
+
+npm i
+
+npm start
