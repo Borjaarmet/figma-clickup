@@ -7,6 +7,7 @@ import {
   extractComponentsFromJson,
   extractComponentsFromFigmaAPI,
 } from "./services/figma";
+import { storage } from "./storage";
 
 // Configure multer for file uploads
 const upload = multer({ storage: multer.memoryStorage() });
@@ -61,6 +62,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Generate task plan with OpenAI
       const taskPlan = await generateTaskPlan(client, project, slot, components);
 
+      // Save job run to database
+      const jobRun = await storage.createJobRun({
+        client,
+        project,
+        slot: slot.name,
+        figmaData: req.file ? JSON.parse(req.file.buffer.toString("utf-8")) : components,
+        spaceId: undefined,
+        listId: undefined,
+        syncStatus: "pending",
+      });
+
       // Create ClickUp structure
       const clickup = new ClickUpService();
       const result = await clickup.createProjectStructure(
@@ -70,8 +82,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         taskPlan.tasks
       );
 
+      // Update job run with space/list IDs and status
+      await storage.updateJobRunStatus(jobRun.id, "synced");
+      
+      // Save task results
+      for (const task of result.createdTasks) {
+        await storage.createTaskResult({
+          jobId: jobRun.id,
+          clickupTaskId: task.id,
+          taskName: task.name,
+          taskUrl: task.url,
+          taskStatus: "To Do",
+        });
+      }
+
       // Build response
       const response = {
+        job_id: jobRun.id,
         summary: {
           client: taskPlan.client,
           project: taskPlan.project,
@@ -97,6 +124,93 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({
         error: error.message || "Internal server error",
       });
+    }
+  });
+
+  // GET /api/jobs - Get all job runs for audit log
+  app.get("/api/jobs", async (req, res) => {
+    try {
+      const jobs = await storage.getAllJobRuns();
+      res.json(jobs);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // GET /api/jobs/:id - Get single job run with tasks
+  app.get("/api/jobs/:id", async (req, res) => {
+    try {
+      const job = await storage.getJobRun(req.params.id);
+      if (!job) {
+        return res.status(404).json({ error: "Job not found" });
+      }
+      const tasks = await storage.getTaskResultsByJobId(req.params.id);
+      res.json({ ...job, tasks });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // POST /api/jobs/:id/rerun - Re-run a job with different slot/list
+  app.post("/api/jobs/:id/rerun", async (req, res) => {
+    try {
+      const { slot, listId } = req.body;
+      
+      const originalJob = await storage.getJobRun(req.params.id);
+      if (!originalJob) {
+        return res.status(404).json({ error: "Job not found" });
+      }
+
+      // Extract components from stored Figma data
+      const components = await extractComponentsFromJson(originalJob.figmaData as any);
+
+      // Generate new task plan
+      const taskPlan = await generateTaskPlan(
+        originalJob.client,
+        originalJob.project,
+        { name: slot || originalJob.slot },
+        components
+      );
+
+      // Create new job run
+      const jobRun = await storage.createJobRun({
+        client: originalJob.client,
+        project: originalJob.project,
+        slot: slot || originalJob.slot,
+        figmaData: originalJob.figmaData,
+        spaceId: originalJob.spaceId,
+        listId: listId || originalJob.listId,
+        syncStatus: "pending",
+      });
+
+      // Create ClickUp tasks
+      const clickup = new ClickUpService();
+      const result = await clickup.createProjectStructure(
+        originalJob.project,
+        slot || originalJob.slot,
+        false,
+        taskPlan.tasks
+      );
+
+      // Update status and save tasks
+      await storage.updateJobRunStatus(jobRun.id, "synced");
+      for (const task of result.createdTasks) {
+        await storage.createTaskResult({
+          jobId: jobRun.id,
+          clickupTaskId: task.id,
+          taskName: task.name,
+          taskUrl: task.url,
+          taskStatus: "To Do",
+        });
+      }
+
+      res.json({
+        job_id: jobRun.id,
+        message: "Job re-run successfully",
+        created_count: result.createdTasks.length,
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
     }
   });
 
